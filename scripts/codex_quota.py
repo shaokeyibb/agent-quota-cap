@@ -14,13 +14,14 @@ Usage::
 
 Exit codes: 0 ok · 2 unavailable.
 
-Payload notes (verified 2026-09-06 on a Pro plan): ``rate_limit.primary_window`` is the main
-limit — on Pro it is a single **7-day** window (``limit_window_seconds`` = 604800) with no
-5-hour window; ``rate_limit.secondary_window`` may be ``null``. Extra per-model limits live in
-``additional_rate_limits[]`` (for example a Spark model with its own 5-hour + 7-day windows).
-When the main window is exhausted, ``codex exec`` aborts with
-``You've hit your usage limit … try again at <reset time>``; ``rate_limit.limit_reached``
-turns true at the same moment.
+Payload notes: ``rate_limit.primary_window`` / ``rate_limit.secondary_window`` are whatever the
+plan defines — Plus reports a 5-hour primary plus a weekly secondary; a Pro account was observed
+(2026-09-06) with a single 7-day primary (``limit_window_seconds`` = 604800) and a ``null``
+secondary. The script names each window from its ``limit_window_seconds`` (``5h``, ``7d`` …)
+instead of assuming a plan. Extra per-model limits live in ``additional_rate_limits[]`` (for
+example a Spark model with its own 5-hour + 7-day windows). When a window is exhausted,
+``codex exec`` aborts with ``You've hit your usage limit … try again at <reset time>`` and
+``rate_limit.limit_reached`` turns true at the same moment.
 """
 
 from __future__ import annotations
