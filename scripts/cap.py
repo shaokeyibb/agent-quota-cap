@@ -29,10 +29,16 @@ for your workload: ``--cost-hourly-pct`` (default 7.5 % of a short window per ag
 ``--cost-flat-pct`` (default 4 % of a long window per agent), ``--reserve-pct`` (default 30 % for
 short windows, 10 % for long ones), ``--max`` (default 8).
 
+For ``--provider agy`` the windows come from the model group named by ``AGY_QUOTA_MODEL`` (an
+``agy models`` id; unset = every group, lowest wins). A group with no enforced bucket is reported
+``unmetered`` and gets the full ``--max``. The default costs were measured on Claude/Codex runs —
+re-calibrate them for agy.
+
 Usage::
 
     python cap.py --provider claude [--alive N]
     python cap.py --provider codex  [--alive N] [--cost-flat-pct 4] [--reserve-pct 10] [--max 8]
+    AGY_QUOTA_MODEL=gemini-4-neon-high python cap.py --provider agy [--alive N]
     python cap.py --provider codex --from-json quota.json ...   # feed a saved *_quota.py --json payload
 
 Output: one line ``cap=<n> free=<n> state=<ok|low|critical> lowest=<window>:<pct>% ...`` or ``--json``.
@@ -49,7 +55,7 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PROVIDERS = ("claude", "codex")
+PROVIDERS = ("claude", "codex", "agy")
 
 
 def load_quota(provider: str, from_json: str | None) -> dict:
@@ -95,6 +101,11 @@ def compute(
     short_window_hours: float,
 ) -> dict:
     windows = quota.get("windows") or []
+    if quota.get("ok") and quota.get("unmetered"):  # provider publishes no limit for this model
+        return {"ok": True, "provider": quota.get("provider"), "plan": quota.get("plan"), "cap": cap_max,
+                "alive": alive, "free": max(0, cap_max - alive), "state": "ok", "lowest_window": "unmetered",
+                "lowest_left_pct": 100.0, "window_model": "unmetered", "cost_pct": 0.0, "reserve_pct": 0.0,
+                "horizon_h": None, "windows": []}
     if not quota.get("ok") or not windows:
         return {"ok": False, "cap": 0, "free": 0, "state": "unavailable", "reason": quota.get("error", "no windows")}
     lowest = min(windows, key=lambda w: w["left_pct"])

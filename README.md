@@ -3,7 +3,7 @@
 English · [简体中文](README.zh-CN.md)
 
 An [agent skill](https://skills.sh/) that lets your coding agent **know its own subscription
-quota** — Claude Code and Codex CLI — and use it: before it fans out sub-agents, it computes how
+quota** — Claude Code, Codex CLI and Antigravity CLI (`agy`) — and use it: before it fans out sub-agents, it computes how
 many it can safely start; while a long job runs, it can watch the windows and pause or cancel
 sub-agents before the orchestrating session starves itself.
 
@@ -18,13 +18,14 @@ npx skills add shaokeyibb/agent-quota-cap        # this project only
 ```
 
 Requires Python ≥ 3.10 on the machine where the agent runs, and a logged-in Claude Code and/or
-Codex CLI on the machine whose quota you care about.
+Codex CLI and/or Antigravity CLI (`agy`) on the machine whose quota you care about.
 
 ## What you can ask your agent
 
 Once installed, the agent reads `SKILL.md` and knows how to do these on request:
 
-- "How much Claude / Codex quota do I have left right now?"
+- "How much Claude / Codex / Antigravity quota do I have left right now?"
+- "How much Gemini quota and how much Claude-via-agy quota is left?"
 - "How many more sub-agents can you start without running me dry? Use that as the cap."
 - "Watch the quota while you work; stop dispatching below 30 % and cancel running sub-agents
   below 10 %."
@@ -39,6 +40,15 @@ Typical answers look like `claude: 5h: 87% left (resets in 1.5h) | 7d: 97% left`
 | --- | --- | --- | --- |
 | Claude Code | `~/.claude/.credentials.json` | `api.anthropic.com/api/oauth/usage` — the same source as the Claude Code status line | 5-hour and 7-day |
 | Codex CLI | `~/.codex/auth.json` | `chatgpt.com/backend-api/wham/usage` — the same source as the Codex TUI `/status` screen | primary + optional secondary window as your plan defines them (e.g. Plus: 5-hour + weekly), plus per-model extras |
+| Antigravity CLI (`agy`) | `~/.gemini/antigravity-cli/antigravity-oauth-token` | `daily-cloudcode-pa.googleapis.com/v1internal:retrieveUserQuotaSummary` — the Cloud Code Assist API `agy` itself calls | two model groups, each with a 5-hour and a weekly bucket: **Gemini** and **third-party (Claude / GPT)** |
+
+For `agy`, tell the agent which model your sub-agents use (`AGY_QUOTA_MODEL=claude-sonnet-5-5-high`,
+ids from `agy models`) so the cap follows that model's group — `gemini*` ids use the Gemini
+buckets, everything else the third-party buckets; without it the lowest of all buckets governs.
+When the access token is about to expire (or the API answers 401), the script runs `agy models`
+once so `agy` renews its own credential, then retries once — no OAuth client secret is stored here. The endpoint is private and
+undocumented; it needs a `User-Agent` of the form `antigravity/cli/<version>` (the installed
+`agy --version` is sent) and the script will break if Google changes it.
 
 Tokens never leave the process and are never printed or logged; the agent only ever sees
 percentages and reset times. No third-party service is involved. Everything is standard-library

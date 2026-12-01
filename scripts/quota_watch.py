@@ -57,7 +57,7 @@ def run_hook(cmd: str | None, log) -> None:
 
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--provider", choices=("claude", "codex"), required=True)
+    ap.add_argument("--provider", choices=("claude", "codex", "agy"), required=True)
     ap.add_argument("--interval", type=int, default=300, help="seconds between polls")
     ap.add_argument("--low-pct", type=float, default=30.0)
     ap.add_argument("--kill-pct", type=float, default=10.0)
